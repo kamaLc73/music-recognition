@@ -9,7 +9,10 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <span class="logo">SoundMatch</span>
+      <span class="logo">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4M7 5v10M11 3v14M15 6v8" /></svg>
+        SoundMatch
+      </span>
       <nav>
         <button class="tab active" data-view="identify">Identify</button>
         <button class="tab" data-view="library">Library</button>
@@ -30,14 +33,19 @@
         <button class="link" data-goto="library">add some songs first</button>.
       </div>
 
-      <div class="card">
-        <div class="row">
-          <button id="listen-btn" class="btn btn-primary">Listen</button>
+      <div class="card listen-card">
+        <div class="listen-row">
+          <button id="listen-btn" class="mic-btn" aria-label="Listen" title="Listen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+          </button>
+          <div class="listen-text">
+            <div id="status" class="status">Ready</div>
+            <div class="muted small">Click the microphone and play the song near it.</div>
+          </div>
           <label class="btn">
             <input id="file-input" type="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" hidden />
             Choose file…
           </label>
-          <span id="status" class="muted">Ready</span>
         </div>
         <div class="progress"><div id="listen-progress"></div></div>
         <canvas id="wave" class="hidden" width="800" height="40"></canvas>

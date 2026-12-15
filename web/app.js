@@ -3,7 +3,7 @@
 const $ = (s) => document.querySelector(s);
 const LISTEN_CHECKPOINTS = [4, 7, 10]; // seconds of audio sent for recognition
 const HISTORY_KEY = "soundmatch.history";
-const COLORS = { accent: "#0969da", muted: "#656d76", grid: "#eaecef", bar: "#afb8c1", text: "#1f2328" };
+const COLORS = { bg: "#0d1117", accent: "#4493f8", muted: "#8b949e", grid: "#21262d", bar: "#3d444d", text: "#e6edf3" };
 
 // ---------- helpers ----------
 const esc = (s) =>
@@ -387,7 +387,7 @@ function renderResult(res, final) {
   if (!best) {
     $("#explain").classList.add("hidden");
     el.innerHTML = final
-      ? `<div class="card"><div class="status-warn">No match</div>
+      ? `<div class="card result-card warn"><div class="status-warn">No match</div>
          <p class="muted">${libStats.tracks ? "None of the clip's hashes were found. Try a longer or cleaner recording." : "The library is empty: add songs first."}</p>
          ${facts([["Clip", `${res.query_seconds} s`], ["Peaks", res.n_peaks], ["Hashes", res.n_query_hashes], ["Time", `${res.ms} ms`]])}</div>`
       : "";
@@ -401,7 +401,7 @@ function renderResult(res, final) {
     : `<div class="status-warn">${final ? "Not confident — closest candidate" : "Listening… best guess so far"}</div>`;
   const others = res.candidates.slice(1);
   el.innerHTML = `
-    <div class="card">
+    <div class="card result-card ${res.matched ? "" : "warn"}">
       <div class="result-head">
         <div>
           ${status}
@@ -433,7 +433,7 @@ function renderResult(res, final) {
 // ---------- charts ----------
 function axes(ctx, W, H, pad, xLabel, yLabel, xMin, xMax, yMax, xFmt) {
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = COLORS.bg;
   ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = COLORS.grid;
   ctx.fillStyle = COLORS.muted;
@@ -520,6 +520,13 @@ $("#listen-btn").addEventListener("click", () => (session ? stopListening("Stopp
 
 function setStatus(text) { $("#status").textContent = text; }
 
+function setListenButton(recording) {
+  const b = $("#listen-btn");
+  b.classList.toggle("recording", recording);
+  b.setAttribute("aria-label", recording ? "Stop" : "Listen");
+  b.title = recording ? "Stop" : "Listen";
+}
+
 async function startListening() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     toast("Microphone not available (open the app on http://localhost)");
@@ -561,7 +568,7 @@ async function startListening() {
   src.connect(proc);
   proc.connect(ctx.destination); // required for ScriptProcessor to run (outputs silence)
 
-  $("#listen-btn").textContent = "Stop";
+  setListenButton(true);
   $("#wave").classList.remove("hidden");
   setStatus("Listening…");
   $("#result").classList.add("hidden");
@@ -597,7 +604,7 @@ function stopListening(msg) {
   try { s.proc.disconnect(); } catch {}
   s.stream.getTracks().forEach((t) => t.stop());
   s.ctx.close().catch(() => {});
-  $("#listen-btn").textContent = "Listen";
+  setListenButton(false);
   setStatus(msg || "Ready");
   $("#listen-progress").style.width = "0";
   clearLevel();
