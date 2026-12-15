@@ -5,3 +5,9 @@ data/
 
 __pycache__/
 *.pyc
+
+# secrets
+.env
+.spotify_cache
+.claude/settings.local.json
+.pytest_cache/

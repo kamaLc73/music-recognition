@@ -105,7 +105,7 @@ def _build_manifest(audio_root: Path, meta_root: Path, out_csv: Path) -> None:
     rows = []
     for audio_file in audio_root.rglob("*.mp3"):
         track_id = audio_file.stem
-        info = meta.get(track_id, {})
+        info = meta.get(str(int(track_id)), {})  # CSV ids are unpadded ("2" vs "000002")
         rows.append(
             {
                 "track_id": track_id,

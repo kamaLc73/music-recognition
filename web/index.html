@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SoundMatch</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <span class="logo">SoundMatch</span>
+      <nav>
+        <button class="tab active" data-view="identify">Identify</button>
+        <button class="tab" data-view="library">Library</button>
+        <button class="tab" data-view="history">History</button>
+      </nav>
+      <span id="stats" class="muted small"></span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Identify -->
+    <section id="view-identify" class="view active">
+      <h1>Identify a song</h1>
+      <p class="muted">Record a few seconds from the microphone, or choose an audio clip.</p>
+
+      <div id="empty-banner" class="note hidden">
+        Your library is empty. Only songs that have been fingerprinted can be recognized —
+        <button class="link" data-goto="library">add some songs first</button>.
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <button id="listen-btn" class="btn btn-primary">Listen</button>
+          <label class="btn">
+            <input id="file-input" type="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" hidden />
+            Choose file…
+          </label>
+          <span id="status" class="muted">Ready</span>
+        </div>
+        <div class="progress"><div id="listen-progress"></div></div>
+        <canvas id="wave" class="hidden" width="800" height="40"></canvas>
+        <p class="muted small">Listening sends the audio after 4, 7 and 10 seconds and stops as soon as the match is confident.
+          You can also drop a file anywhere on this card.</p>
+      </div>
+
+      <div id="result" class="hidden"></div>
+
+      <section id="explain" class="hidden">
+        <h2>How it matched</h2>
+        <div class="grid-2">
+          <figure class="card">
+            <figcaption><strong>1. Constellation map</strong> <span class="muted small" id="explain-peaks"></span></figcaption>
+            <canvas id="constellation" width="640" height="260"></canvas>
+            <p class="muted small">Each dot is a spectral peak (time × frequency) of the clip. Pairs of nearby peaks
+              become hashes <code>(f1, f2, Δt)</code> that are looked up in the index.</p>
+          </figure>
+          <figure class="card">
+            <figcaption><strong>2. Offset histogram</strong> <span class="muted small" id="explain-hist"></span></figcaption>
+            <canvas id="histogram" width="640" height="260"></canvas>
+            <p class="muted small">For every matching hash: <code>song time − clip time</code>. Random collisions spread
+              out; a real match piles up at one offset, which is where the clip sits in the song.</p>
+          </figure>
+        </div>
+      </section>
+    </section>
+
+    <!-- Library -->
+    <section id="view-library" class="view">
+      <h1>Library <span id="library-count" class="muted count"></span></h1>
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Search title or artist" />
+        <label class="btn btn-primary">
+          <input id="add-input" type="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" multiple hidden />
+          Add songs…
+        </label>
+      </div>
+      <label id="add-dropzone" class="dropzone" for="add-input">
+        Drop audio files here. Name them <code>Artist - Title.mp3</code> or use tagged files.
+      </label>
+
+      <div id="upload-queue" class="upload-queue hidden"></div>
+
+      <div class="table">
+        <div class="track-row head">
+          <span>#</span><span>Title</span><span class="num">Hashes</span><span class="num">Length</span><span></span>
+        </div>
+        <div id="library-list"></div>
+      </div>
+      <button id="load-more" class="btn hidden">Load more</button>
+    </section>
+
+    <!-- History -->
+    <section id="view-history" class="view">
+      <h1>History</h1>
+      <div class="toolbar">
+        <span class="muted small">Songs recognized in this browser.</span>
+        <button id="clear-history" class="btn">Clear</button>
+      </div>
+      <div id="history-list" class="table"></div>
+    </section>
+  </main>
+
+  <footer class="player">
+    <div class="player-inner">
+      <button id="play-btn" class="btn play" aria-label="Play/Pause" disabled>Play</button>
+      <div class="now">
+        <span id="np-title">Nothing playing</span>
+        <span id="np-artist" class="muted"></span>
+      </div>
+      <span id="t-cur" class="muted small num">0:00</span>
+      <div id="seekbar" class="seekbar"><div id="seekfill"></div></div>
+      <span id="t-dur" class="muted small num">0:00</span>
+      <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume" />
+    </div>
+    <audio id="audio" preload="none"></audio>
+  </footer>
+
+  <dialog id="dialog">
+    <form id="dialog-form" method="dialog">
+      <h3 id="dialog-title"></h3>
+      <div id="dialog-body"></div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" id="dialog-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="dialog-ok">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

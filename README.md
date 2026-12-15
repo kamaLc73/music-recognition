@@ -1,59 +1,83 @@
-Songs Recognition App using Audio Fingerprinting
+# SoundMatch — music recognition with audio fingerprints
 
-This project is a starter for **Shazam‑style exact song identification** using audio fingerprinting.
-RAG/Graph RAG is **not** used for recognition; it can be added later to enrich metadata.
+A Shazam-style song identifier built from scratch: landmark fingerprints, an SQLite
+inverted index, offset-histogram matching, and a web app to manage your library and
+identify songs from the microphone or a file.
 
-## How it works (high level)
-1) Convert audio to a spectrogram.
-2) Detect spectral peaks.
-3) Build hash pairs from peaks (like Shazam).
-4) Store hashes in SQLite.
-5) Query a clip and align hashes by offset to find the best match.
+## How it works
 
-## Project structure
-- [src/fingerprint.py](src/fingerprint.py) — fingerprint extraction
-- [src/db.py](src/db.py) — SQLite storage
-- [src/index.py](src/index.py) — index a music folder
-- [src/recognize.py](src/recognize.py) — recognize a query file
-- [requirements.txt](requirements.txt) — Python dependencies
+1. **Spectrogram** — audio is resampled to 11 025 Hz mono and turned into a log-magnitude STFT.
+2. **Constellation map** — keep only local maxima that stand out from their neighbourhood,
+   capped at ~30 peaks per second.
+3. **Hashes** — each peak (anchor) is paired with nearby later peaks; `(f1, f2, Δt)` is packed
+   into one integer and stored with the anchor time.
+4. **Index** — `hash → (song, time)` rows in SQLite, indexed on `hash`.
+5. **Matching** — look up every hash of the query clip, then for each song count how many
+   hits agree on the same `song_time − clip_time`. A real match is one tall spike in that
+   histogram; its position tells *where* in the song the clip comes from.
+6. **Decision** — accept the best song only if it has enough aligned hashes and clearly beats
+   the runner-up.
+
+The web app draws steps 2 and 5 for every query (constellation map + offset histogram).
+A longer walkthrough is in [docs/how-recognition-works.md](docs/how-recognition-works.md).
+
+## Project layout
+
+| Path | Role |
+|---|---|
+| [src/config.py](src/config.py) | All parameters (STFT, peak picking, hashing, matching) |
+| [src/fingerprint.py](src/fingerprint.py) | Audio loading, spectrogram, peaks, hashes |
+| [src/db.py](src/db.py) | SQLite schema and queries |
+| [src/recognize.py](src/recognize.py) | Offset alignment, ranking, confidence |
+| [src/library.py](src/library.py) | Add / remove songs (duplicate detection) |
+| [src/index.py](src/index.py) | CLI: index a whole folder |
+| [src/api.py](src/api.py) | FastAPI backend + serves the web app |
+| [web/](web/) | Frontend (HTML/CSS/JS, no build step) |
+| [src/evaluate.py](src/evaluate.py) | Benchmark under noise / filtering / speed changes |
+| [tests/](tests/) | End-to-end tests on synthetic audio |
 
 ## Setup
-1) Create a virtual environment and install dependencies.
-2) Put your audio files in a folder (any of: mp3, wav, flac, ogg, m4a).
 
-## Download a learning dataset (FMA Small)
-This will download **FMA Small** (8k tracks) and create a manifest:
-
-```bash
-python -m src.download_fma
+```powershell
+py -3.12 -m venv env
+.\env\Scripts\python -m pip install -r requirements.txt
 ```
 
-Audio will be in:
+MP3, WAV, FLAC and OGG are decoded directly; M4A/AAC needs [ffmpeg](https://ffmpeg.org) on the PATH.
 
-```
-data/fma/fma_small
-```
+## Run the web app
 
-## Index your library
-Run the indexer to build the fingerprint database:
-
-```bash
-python -m src.index "C:\\path\\to\\your\\music"
+```powershell
+.\env\Scripts\python -m src.api
 ```
 
-## Recognize a song
-Use a short clip from a song:
+Open <http://localhost:8000>, go to **Library → Add songs** (name files `Artist - Title.mp3`
+or use tagged files), then **Identify** with the microphone or by dropping a clip.
 
-```bash
-python -m src.recognize "C:\\path\\to\\query.wav"
+Data lives in `data/` (git-ignored): `data/fingerprints.sqlite` and the uploaded audio in
+`data/library/`. Override with the `MR_DB` and `MR_LIBRARY` environment variables.
+
+## Command line
+
+```powershell
+.\env\Scripts\python -m src.index "C:\path\to\music"                       # index a folder
+.\env\Scripts\python -m src.recognize "C:\path\to\clip.wav" --start 10 --duration 5
+.\env\Scripts\python -m src.evaluate "C:\path\to\music" --n-index 500 --n-holdout 50
 ```
 
-## Notes
-- This is a **starter** implementation for learning.
-- Recognition quality depends on audio quality and database coverage.
-- For production, consider ANN search (FAISS) and more robust fingerprints.
+Re-index with `--reset` after changing fingerprint parameters (the schema version guards this).
 
-## Next steps (optional)
-- Add a REST API (FastAPI)
-- Add a UI
-- Add RAG for metadata enrichment after recognition
+## Tests
+
+```powershell
+.\env\Scripts\python -m pytest -q
+```
+
+## Roadmap
+
+- [x] Audio identification (landmark fingerprints)
+- [ ] Dataset of real vocal songs
+- [ ] Cover / version detection (chroma features)
+- [ ] Query by humming (melody contour)
+- [ ] Similarity / recommendation (embeddings)
+- [ ] One pipeline combining the four
